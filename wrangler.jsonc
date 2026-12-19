@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "teracore",
+  "main": "worker.js",
+  // Pinned deliberately. With nodejs_compat and a date >= 2025-04-01,
+  // Worker vars/secrets are copied into process.env, which lib/ reads.
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application",
+    // The API must reach the Worker, never the asset router.
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "vars": {
+    "RATE_LIMIT_PER_MIN": "30"
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Secrets are NOT set here. Use:
+  //   npx wrangler secret put TOKEN_SECRET
+  //   npx wrangler secret put NDUS        (optional, your own session)
+}

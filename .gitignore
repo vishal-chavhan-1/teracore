@@ -1,0 +1,16 @@
+node_modules/
+.vercel/
+.netlify/
+.env
+.env.local
+*.log
+.DS_Store
+downloads/
+coverage/
+*.ts
+*.m3u8
+*.ts.tmp
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

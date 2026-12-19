@@ -1,0 +1,4 @@
+# Local Cloudflare Workers dev secrets.
+# Copy to .dev.vars (git-ignored) and fill in. Never commit .dev.vars.
+TOKEN_SECRET=replace-with-a-long-random-string
+# NDUS=your-own-terabox-session-cookie

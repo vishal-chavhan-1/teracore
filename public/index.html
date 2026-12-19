@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+<script>
+  // Light/dark: saved choice wins, else OS preference, else night.
+  (function () {
+    try {
+      var saved = localStorage.getItem('teracore-theme');
+      var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'night');
+      document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) { /* private mode: keep night */ }
+  })();
+</script>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TeraCore — TeraBox link resolver, streamer & downloader</title>
+  <meta name="description" content="TeraCore — free TeraBox link resolver, online video player and fast downloader. Paste any TeraBox, Terasharefile, Nephobox or 1024Tera share link to stream in the Video.js player, browse folders in a file explorer and download files fast. Works in India, files and folders, every mirror domain, with a free API." />
+  <meta name="keywords" content="terabox downloader, terabox link resolver, terabox video player, terabox direct download, terasharefile downloader, nephobox downloader, 1024tera downloader, terabox india, terabox stream online, hls proxy, m3u8 player, file explorer, terabox api, free terabox downloader, teracore" />
+  <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#7c3aed" />
+  <meta property="og:title" content="TeraCore — TeraBox Resolver, Player & Downloader" />
+  <meta property="og:description" content="Paste a TeraBox share link. Stream it, browse files and folders, download fast. Every mirror domain, works in India." />
+  <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TeraCore" />
+  <meta property="og:image" content="/favicon.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TeraCore — TeraBox Resolver, Player & Downloader" />
+  <meta name="twitter:description" content="Free TeraBox link resolver with Video.js video player, file explorer and fast proxy download." />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"TeraCore","applicationCategory":"MultimediaApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free TeraBox share link resolver, HLS video player and fast downloader for files and folders across every mirror domain."}
+  </script>
+
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Video.js 10 Neutral skin (CDN installation, exact docs pattern) -->
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/cdn@10.9.0/video-neutral.js"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/cdn@10.9.0/media/hlsjs-video.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Lexend", ui-sans-serif, system-ui, sans-serif;
+    }
+    html, body { max-width: 100%; overflow-x: clip; }
+    *, *::before, *::after { box-sizing: border-box; }
+    img, video, pre, table, .card, .stats, .mockup-code { max-width: 100%; }
+    .mockup-code { overflow-x: auto; }
+    .mockup-code pre { min-width: 0; }
+    .input input, .input input::placeholder { font-size: 1rem; line-height: 1.5rem; }
+
+    /* Motion system.
+       Framer-style timing (spring-ish easing, staggered entrances, gestures),
+       hand-written in plain CSS. Solid colours only — no gradients, no glow. */
+    :root {
+      --ease-out: cubic-bezier(.22, 1, .36, 1);
+      --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+      --dur-fast: 160ms;
+      --dur: 320ms;
+      --dur-slow: 750ms;
+    }
+    html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+    body, header, .card, .input, .select { transition: background-color .35s ease, border-color .35s ease, color .35s ease; }
+    ::selection { background: oklch(62% .19 262); color: #fff; }
+    :focus-visible { outline: 2px solid oklch(62% .19 262); outline-offset: 2px; border-radius: 4px; }
+
+    @keyframes fade-up { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes draw-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes progress-slide { from { transform: translateX(-110%); } to { transform: translateX(320%); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Hero entrance, staggered like a variants parent */
+    .enter { animation: fade-up var(--dur-slow) var(--ease-out) both; }
+    .enter-1 { animation-delay: 70ms; } .enter-2 { animation-delay: 150ms; }
+    .enter-3 { animation-delay: 240ms; } .enter-4 { animation-delay: 340ms; }
+    .enter-5 { animation-delay: 440ms; }
+    .accent-word { position: relative; white-space: nowrap; }
+    .accent-word::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: .04em; height: .14em;
+      background: oklch(72% .17 85); border-radius: 2px; transform-origin: left;
+      animation: draw-line .7s var(--ease-out) .85s both; z-index: -1;
+    }
+
+    /* Scroll reveals */
+    .reveal { opacity: 0; transform: translateY(30px); filter: blur(5px);
+      transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out), filter var(--dur-slow) var(--ease-out);
+      transition-delay: var(--d, 0ms); will-change: opacity, transform; }
+    .reveal.is-visible { opacity: 1; transform: none; filter: none; }
+
+    /* Header: shrinks and gains a shadow once you scroll */
+    header { transition: box-shadow var(--dur) ease; }
+    header .navbar { transition: min-height var(--dur) var(--ease-out); }
+    header.is-scrolled { box-shadow: 0 10px 30px -18px rgb(0 0 0 / .35); }
+    header.is-scrolled .navbar { min-height: 3.4rem; }
+    .menu a { position: relative; }
+    .menu a::after { content: ""; position: absolute; left: .8rem; right: .8rem; bottom: .35rem; height: 2px;
+      background: currentColor; border-radius: 2px; transform: scaleX(0); transform-origin: left;
+      transition: transform var(--dur) var(--ease-out); }
+    .menu a:hover::after, .menu a.is-active::after { transform: scaleX(1); }
+    .menu a.is-active { font-weight: 650; }
+
+    /* Buttons: lift on hover, press on tap, arrow nudges */
+    .btn { transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease, box-shadow var(--dur) ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0) scale(.97); }
+    .btn-primary:hover { box-shadow: 0 10px 22px -12px oklch(55% .2 262 / .8); }
+    #resolve-btn-icon { transition: transform var(--dur) var(--ease-spring); }
+    #resolve-btn:hover #resolve-btn-icon { transform: translateX(4px); }
+    #theme-toggle svg, #theme-toggle i { transition: transform .5s var(--ease-spring); }
+    #theme-toggle:active svg { transform: rotate(160deg); }
+
+    /* Resolver card */
+    #resolve-form { box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 14px 34px -22px rgb(0 0 0 / .35);
+      transition: box-shadow var(--dur) ease, border-color var(--dur) ease, transform var(--dur) var(--ease-out); }
+    #resolve-form:focus-within { border-color: oklch(62% .19 262 / .55);
+      box-shadow: 0 18px 40px -22px rgb(0 0 0 / .4), 0 0 0 3px oklch(62% .19 262 / .18); }
+    #resolve-form.is-dragover { border-style: dashed; border-color: oklch(62% .19 262); transform: scale(1.012); }
+    .input, .select { transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
+    .input:focus-within { border-color: oklch(62% .19 262 / .7); box-shadow: 0 0 0 3px oklch(62% .19 262 / .16); }
+
+    /* Segmented quality picker with a sliding pill (layout animation) */
+    .quality-seg { position: relative; display: inline-flex; padding: 3px; gap: 2px;
+      border: 1px solid color-mix(in oklab, currentColor 16%, transparent); border-radius: 999px; }
+    .quality-seg .seg-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 52px; border-radius: 999px;
+      background: oklch(55% .2 262); transition: transform .45s var(--ease-spring), width .45s var(--ease-spring); }
+    .quality-seg button { position: relative; z-index: 1; width: 52px; padding: .32rem 0; border-radius: 999px;
+      font-size: .8rem; font-weight: 600; opacity: .65; transition: opacity var(--dur-fast) ease, color var(--dur-fast) ease; }
+    .quality-seg button:hover { opacity: 1; }
+    .quality-seg button[aria-pressed="true"] { color: #fff; opacity: 1; }
+
+    /* Resolve progress: staged status + sliding bar */
+    #resolve-progress { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .45s var(--ease-out), opacity .3s ease; }
+    #resolve-progress.show { max-height: 64px; opacity: 1; }
+    .progress-track { height: 5px; border-radius: 999px; overflow: hidden;
+      background: color-mix(in oklab, currentColor 12%, transparent); }
+    .progress-bar { height: 100%; width: 32%; border-radius: 999px; background: oklch(55% .2 262);
+      animation: progress-slide 1.15s var(--ease-out) infinite; }
+    .stage-dot { width: 8px; height: 8px; border-radius: 50%; background: oklch(55% .2 262);
+      animation: spin 1s linear infinite; }
+
+    /* Cards and tables */
+    section .card { transition: transform .45s var(--ease-spring), border-color var(--dur) ease, box-shadow var(--dur) ease; }
+    section .card:hover { transform: translateY(-4px); border-color: color-mix(in oklab, currentColor 24%, transparent);
+      box-shadow: 0 18px 36px -24px rgb(0 0 0 / .45); }
+    #resolve-form:hover { transform: none; }
+    #resolve-form.is-dragover:hover { transform: scale(1.012); }
+    section .card .grid svg { transition: transform .45s var(--ease-spring); }
+    section .card:hover .grid svg { transform: scale(1.14) rotate(-4deg); }
+    .table tbody tr { transition: background-color var(--dur-fast) ease; }
+
+    /* Result + toasts */
+    #output > * { animation: fade-up .65s var(--ease-out) both; }
+    #toasts > * { animation: toast-in .5s var(--ease-spring) both; }
+
+    /* Scroll progress + back to top */
+    #scroll-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 60;
+      background: oklch(55% .2 262); transform-origin: left; transform: scaleX(0); }
+    #to-top { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; opacity: 0; pointer-events: none;
+      transform: translateY(16px) scale(.9); transition: opacity var(--dur) ease, transform .45s var(--ease-spring); }
+    #to-top.show { opacity: 1; pointer-events: auto; transform: none; }
+
+    .mono-note { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal, .enter { opacity: 1; transform: none; filter: none; }
+    }
+  </style>
+</head>
+
+<body class="w-full max-w-full overflow-x-hidden bg-base-200 font-sans text-base-content antialiased">
+  <div id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- ───────────────────────── nav ───────────────────────── -->
+  <header class="sticky top-0 z-50 border-b border-base-300 bg-base-100/80">
+    <div class="navbar mx-auto w-full max-w-7xl px-4 sm:px-6">
+      <div class="navbar-start">
+        <a href="#top" class="btn btn-ghost gap-2 px-2 text-lg font-semibold normal-case">
+          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-content">
+            <i data-lucide="orbit" class="size-5"></i>
+          </span>
+          TeraCore
+        </a>
+      </div>
+      <div class="navbar-center hidden lg:flex">
+        <ul class="menu menu-horizontal gap-1 px-1 text-sm">
+          <li><a href="#resolve">Resolve</a></li>
+          <li><a href="#why">Why bother?</a></li>
+          <li><a href="#setup">One Click Setup</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#api">API</a></li>
+          <li><a href="#deploy">Deploy</a></li>
+        </ul>
+      </div>
+      <div class="navbar-end gap-2">
+        <button id="theme-toggle" type="button" class="btn btn-ghost btn-sm btn-square"
+                aria-label="Toggle light / dark mode" title="Light / dark mode">
+          <i data-lucide="sun-moon" class="size-4"></i>
+        </button>
+        <a class="btn btn-primary btn-sm gap-2" href="#api">
+          <i data-lucide="braces" class="size-4"></i><span class="hidden sm:inline">API docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ───────────────────────── hero + resolver ───────────────────────── -->
+    <section id="resolve" class="border-b border-base-300">
+
+      <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 pb-14 pt-10 sm:pt-16">
+        <p class="mono-note text-base-content/50 enter">v1.18.1 &middot; MIT licence &middot; no sign-up &middot; self-hostable</p>
+
+        <h1 class="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-5xl enter enter-1">
+          Watch or <span class="accent-word">download</span> from a TeraBox link
+        </h1>
+
+        <p class="mt-4 max-w-2xl text-base leading-relaxed text-base-content/70 enter enter-2">
+          Paste a share link below and hit Resolve. You get the file details, a player
+          that actually plays, and a download button. Folder links work too, and so do
+          the mirror domains (terasharefile, 1024tera, nephobox and friends) &mdash;
+          handy where terabox.com itself is blocked.
+        </p>
+
+        <!-- resolver card -->
+        <form id="resolve-form" class="card mt-8 w-full border border-base-300 bg-base-100 enter enter-3">
+          <div class="card-body gap-4 p-4 text-left sm:p-8">
+
+            <div class="flex w-full max-w-full flex-col gap-2 sm:flex-row">
+              <label class="input input-lg w-full min-w-0 flex-1">
+                <svg class="h-[1em] opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                  <g stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" fill="none" stroke="currentColor">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                  </g>
+                </svg>
+                <input id="link" name="link" type="search" required autocomplete="off" spellcheck="false"
+                       class="min-w-0 grow text-base placeholder:text-base"
+                       placeholder="https://terabox.com/s/..." />
+              </label>
+              <button id="paste-btn" type="button" class="btn btn-outline gap-2" title="Paste from clipboard">
+                <i data-lucide="clipboard-paste" class="size-4"></i><span class="hidden xl:inline">Paste</span>
+              </button>
+              <button id="clear-btn" type="button" class="btn btn-ghost btn-square" title="Clear link" aria-label="Clear link">
+                <i data-lucide="x" class="size-4"></i>
+              </button>
+              <button id="resolve-btn" type="submit" class="btn btn-primary gap-2">
+                <span id="resolve-btn-label">Resolve</span>
+                <i id="resolve-btn-icon" data-lucide="arrow-right" class="size-4"></i>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div class="flex items-center gap-2 text-sm">
+                <span class="text-base-content/60">Quality</span>
+                <div class="quality-seg" role="group" aria-label="Video quality">
+                  <span class="seg-pill" aria-hidden="true"></span>
+                  <button type="button" data-quality="360" aria-pressed="false">360p</button>
+                  <button type="button" data-quality="480" aria-pressed="true">480p</button>
+                  <button type="button" data-quality="720" aria-pressed="false">720p</button>
+                  <button type="button" data-quality="1080" aria-pressed="false">1080p</button>
+                </div>
+                <select id="quality" class="hidden" aria-hidden="true" tabindex="-1">
+                  <option value="480" selected>480p</option>
+                  <option value="360">360p</option>
+                  <option value="720">720p</option>
+                  <option value="1080">1080p</option>
+                </select>
+              </div>
+
+              <label class="label cursor-pointer gap-2 py-0">
+                <input id="recursive" type="checkbox" class="toggle toggle-primary toggle-sm" />
+                <span class="label-text text-sm">Walk subfolders</span>
+              </label>
+
+              <label class="label cursor-pointer gap-2 py-0">
+                <input id="want-dlink" type="checkbox" class="toggle toggle-primary toggle-sm" checked />
+                <span class="label-text text-sm">Ask for direct link</span>
+              </label>
+
+              <span class="ml-auto hidden items-center gap-1 text-xs text-base-content/50 sm:flex">
+                <i data-lucide="shield-check" class="size-3"></i> runs server-side
+              </span>
+            </div>
+            <div id="resolve-progress" aria-live="polite">
+              <div class="flex items-center gap-2 pb-2 text-sm text-base-content/70">
+                <span class="stage-dot" aria-hidden="true"></span>
+                <span id="resolve-stage">Contacting the mirror…</span>
+              </div>
+              <div class="progress-track"><div class="progress-bar"></div></div>
+            </div>
+            <label class="input input-lg w-full min-w-0">
+              <i data-lucide="key-round" class="size-5 shrink-0 opacity-50"></i>
+              <input id="ndus" type="password" autocomplete="off" spellcheck="false" class="min-w-0 grow text-base placeholder:text-base"
+                     placeholder="Optional: your TeraBox ndus cookie — full video + 720p/1080p" />
+            </label>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-base-content/60">
+              <span id="ndus-saved" class="badge badge-success badge-soft badge-sm hidden gap-1">
+                <i data-lucide="check" class="size-3"></i> Saved on this device
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <i data-lucide="hard-drive" class="size-3.5"></i>
+                Saved in this browser. When you press Resolve it is sent to this site’s server only to make the TeraBox request — use it only on a deployment you trust.
+              </span>
+              <button id="ndus-forget" type="button" class="btn btn-ghost btn-xs gap-1 hidden">
+                <i data-lucide="trash-2" class="size-3.5"></i> Forget saved cookie
+              </button>
+            </div>
+            <p class="flex items-start gap-2 text-xs text-base-content/55">
+              <i data-lucide="shield-check" class="mt-0.5 size-3.5 shrink-0"></i>
+              <span>Use only TeraBox links you own or that were publicly shared with you. Not affiliated with TeraBox. Press <kbd class="kbd kbd-xs">Ctrl</kbd>+<kbd class="kbd kbd-xs">K</kbd> to jump to the link box.</span>
+            </p>
+            <div class="collapse collapse-arrow border border-base-300 bg-base-200/60">
+              <input type="checkbox" aria-label="Full video guide" />
+              <div class="collapse-title text-sm font-semibold">🎬 How to get the full video (beyond the 30s preview)</div>
+              <div class="collapse-content text-sm">
+                <p class="mb-3 text-base-content/70">Without sign-in, TeraBox only serves a ~30 second preview. For the full video, full download and 720p/1080p, paste the <code class="font-mono text-xs">ndus</code> cookie from your own TeraBox account into the box above:</p>
+                <ul class="steps steps-vertical">
+                  <li class="step step-primary text-left">Open terabox.com (or your mirror, e.g. 1024tera.com) on a PC/laptop and log in to your account</li>
+                  <li class="step step-primary text-left">Press F12 → Application tab → Cookies → the site you logged in on</li>
+                  <li class="step step-primary text-left">Copy the Value of the cookie named <b>ndus</b></li>
+                  <li class="step step-primary text-left">Paste it into the box above (<code class="font-mono text-xs">ndus=...</code> or the full cookie header both work)</li>
+                  <li class="step step-primary text-left">Select 720p/1080p quality and press Resolve — the full duration will play</li>
+                </ul>
+                <p class="mt-3 text-base-content/70">Copying the cookie is easiest on a PC/laptop. It is saved in this browser and sent to this site’s server only when resolving. Only enter it on a deployment you trust, and never send it to anyone in chat.</p>
+              </div>
+            </div>
+</div>
+          </div>
+        </form>
+
+        <p class="mono-note mt-5 leading-relaxed text-base-content/50 enter enter-4">
+          works with: terabox.com &middot; terasharefile.com &middot; 1024tera.com &middot;
+          nephobox.com &middot; mirrobox.com &middot; momerybox.com &middot; tibibox.com &middot; + more
+        </p>
+
+        <div class="mt-8 border-l-2 border-warning/70 pl-4 text-sm leading-relaxed text-base-content/70 enter enter-5">
+          <p class="font-semibold text-base-content">Known limits, so there are no surprises:</p>
+          <ul class="mt-1 list-disc space-y-1 pl-5">
+            <li>Without a signed-in session, TeraBox usually only serves a ~30 second preview.</li>
+            <li>Expired or deleted shares will just fail &mdash; there is nothing to recover.</li>
+            <li>Very large downloads depend on the host this is deployed on.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── result ───────────────────────── -->
+    <section id="output" class="mx-auto w-full max-w-6xl px-4 sm:px-6 pb-20"></section>
+
+
+    <!-- ───────────────────────── why + one click setup ───────────────────────── -->
+    <section id="why" class="border-t border-base-300">
+      <div class="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
+        <div class="max-w-2xl">
+          <h2 class="text-3xl font-bold sm:text-4xl">Why bother?</h2>
+          <p class="mt-4 text-base-content/70">Mostly because the official share page is slow, full of popups, and blocked in some places. This is the same link, minus the nonsense.</p>
+        </div>
+        <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-primary/15 text-primary">
+                <i data-lucide="globe" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Works in India</h3>
+              <p class="text-sm text-base-content/70">The main TeraBox domain is blocked in India. TeraCore talks to mirror domains server-side, so links open for you.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-secondary/15 text-secondary">
+                <i data-lucide="layers" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Every mirror domain</h3>
+              <p class="text-sm text-base-content/70">Terabox, Terasharefile, Nephobox, 1024Tera, Momerybox, Tibibox and 30+ more — paste any of them.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-accent/15 text-accent">
+                <i data-lucide="play-circle" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Video.js player</h3>
+              <p class="text-sm text-base-content/70">A proper player with 10s/20s skip, speed control, quality switch, PiP, fullscreen and resume where you left off.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-warning/15 text-warning">
+                <i data-lucide="folder-open" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">File explorer</h3>
+              <p class="text-sm text-base-content/70">Folders open like Windows Explorer — exact icons for video, image, audio, PDF, ZIP and every file type.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-success/15 text-success">
+                <i data-lucide="zap" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Fast proxy download</h3>
+              <p class="text-sm text-base-content/70">Streaming proxy download with Range/resume support. Big files do not need to buffer in memory.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-info/15 text-info">
+                <i data-lucide="key-round" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Full video with your login</h3>
+              <p class="text-sm text-base-content/70">Add your own ndus cookie once — it is saved on your device — for full duration, 720p/1080p and direct download.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-primary/15 text-primary">
+                <i data-lucide="smartphone" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Mobile-first UI</h3>
+              <p class="text-sm text-base-content/70">DaisyUI interface that fits your phone screen, light and dark themes, no zoom or sideways scrolling.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-secondary/15 text-secondary">
+                <i data-lucide="braces" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Free API</h3>
+              <p class="text-sm text-base-content/70">Resolve, playlist, segment, thumbnail and download endpoints for your own bots and apps.</p>
+            </div>
+          </div>
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-accent/15 text-accent">
+                <i data-lucide="github" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Open source</h3>
+              <p class="text-sm text-base-content/70">Zero runtime dependencies. Self-host on Vercel, Netlify, Docker or any Node server in one click.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="border-t border-base-300 bg-base-100/40">
+      <div class="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
+        <div class="card card-border min-w-0 bg-base-100 shadow-xl">
+          <div class="card-body gap-6 p-4 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="card-title text-2xl sm:text-3xl gap-2">
+                <i data-lucide="mouse-pointer-click" class="size-7 text-primary"></i> One Click Setup
+              </h2>
+              <span class="badge badge-primary badge-soft">no install · no signup</span>
+            </div>
+            <ul class="steps steps-vertical w-full lg:steps-horizontal">
+              <li class="step step-primary">Paste your TeraBox share link</li>
+              <li class="step step-primary">Press Resolve</li>
+              <li class="step step-primary">Tap the thumbnail to play</li>
+              <li class="step step-primary">Download the file</li>
+            </ul>
+            <div class="grid min-w-0 gap-4 md:grid-cols-3">
+              <div class="rounded-box border border-base-300 bg-base-200/60 p-4">
+                <h3 class="flex items-center gap-2 font-semibold"><i data-lucide="link-2" class="size-4 text-primary"></i> Any link form</h3>
+                <p class="mt-2 text-sm text-base-content/70">Full share URLs, short links and bare tokens from every mirror domain are accepted.</p>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-200/60 p-4">
+                <h3 class="flex items-center gap-2 font-semibold"><i data-lucide="key-round" class="size-4 text-secondary"></i> Optional full access</h3>
+                <p class="mt-2 text-sm text-base-content/70">Paste your own ndus cookie once for full video and higher quality. Only do this on a deployment you trust.</p>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-200/60 p-4">
+                <h3 class="flex items-center gap-2 font-semibold"><i data-lucide="rocket" class="size-4 text-accent"></i> Self-host in one click</h3>
+                <p class="mt-2 text-sm text-base-content/70">Fork the GitHub repo and deploy to Vercel or Netlify — configs are already committed.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="#resolve" class="btn btn-primary gap-2"><i data-lucide="play" class="size-4"></i> Try it now</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── features ───────────────────────── -->
+    <section id="features" class="border-t border-base-300 bg-base-100/40">
+      <div class="mx-auto w-full max-w-6xl px-4 sm:px-6 py-20">
+        <div class="max-w-2xl">
+          <h2 class="text-3xl font-bold sm:text-4xl">Under the hood</h2>
+          <p class="mt-4 text-base-content/70">
+            The resolver replays the real backend flow, captured from the live share app —
+            no HTML scraping of the rendered page, no guessing at endpoints.
+          </p>
+        </div>
+
+        <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-primary/15 text-primary">
+                <i data-lucide="scan-text" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Full metadata</h3>
+              <p class="text-sm text-base-content/70">
+                Author, avatar, country, share age, file name, MD5, byte size, duration,
+                resolution and the whole thumbnail set.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-secondary/15 text-secondary">
+                <i data-lucide="folder-tree" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Files and folders</h3>
+              <p class="text-sm text-base-content/70">
+                Single-file shares read straight from page state. Folder shares walk
+                <code class="font-mono text-xs">/share/list</code>, paginated, optionally recursive.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-accent/15 text-accent">
+                <i data-lucide="radio" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Live HLS proxy</h3>
+              <p class="text-sm text-base-content/70">
+                Every playlist and segment is re-signed server-side and rewritten, so a
+                stale, session-bound link can never 400141 on you again.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-info/15 text-info">
+                <i data-lucide="file-json-2" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Clean status codes</h3>
+              <p class="text-sm text-base-content/70">
+                <code class="font-mono text-xs">200</code> resolved, <code class="font-mono text-xs">400</code> bad link,
+                <code class="font-mono text-xs">403</code> gated, <code class="font-mono text-xs">404</code> expired,
+                <code class="font-mono text-xs">502</code> upstream. No mystery codes.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-warning/15 text-warning">
+                <i data-lucide="gauge" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Signed-in unlock</h3>
+              <p class="text-sm text-base-content/70">
+                Pass a <code class="font-mono text-xs">ndus</code> cookie and the direct
+                <code class="font-mono text-xs">dlink</code> plus 720p/1080p/4K become reachable.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <div class="grid size-10 place-items-center rounded-lg bg-success/15 text-success">
+                <i data-lucide="container" class="size-5"></i>
+              </div>
+              <h3 class="card-title text-base">Deploy anywhere</h3>
+              <p class="text-sm text-base-content/70">
+                One router, four adapters: Cloudflare Workers, local Node, Vercel and Netlify.
+                Dockerfile included for Render, Fly, Railway or a VPS.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── api ───────────────────────── -->
+    <section id="api" class="border-t border-base-300">
+      <div class="mx-auto w-full max-w-6xl px-4 sm:px-6 py-20">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="max-w-2xl">
+            <h2 class="text-3xl font-bold sm:text-4xl">API</h2>
+            <p class="mt-4 text-base-content/70">
+              Same origin as this page — resolve, playlist, segment,
+              thumbnail and download endpoints.
+            </p>
+          </div>
+          <a class="btn btn-outline btn-sm gap-2" href="/api" target="_blank" rel="noreferrer">
+            <i data-lucide="external-link" class="size-4"></i> open /api
+          </a>
+        </div>
+
+        <div class="mt-10 overflow-x-auto rounded-box border border-base-300 bg-base-100">
+          <table class="table table-zebra">
+            <thead>
+              <tr>
+                <th class="w-20">Method</th>
+                <th>Endpoint</th>
+                <th class="hidden md:table-cell">Returns</th>
+              </tr>
+            </thead>
+            <tbody class="font-mono text-xs">
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">endpoint index, version, notes</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api/health</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">liveness, cache size, uptime</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-info badge-sm font-sans">POST</span></td>
+                <td>/api/resolve</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">full resolution result</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api/resolve?url=…&amp;quality=480</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">same, for curl</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api/playlist.m3u8?t=…</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">HLS playlist, segments rewritten</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api/segment?u=…</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">one media segment (bytes)</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api/thumbnail?u=…</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">poster image proxy</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api/download?t=…</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">attachment stream</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-success badge-sm font-sans">GET</span></td>
+                <td>/api/formats</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">quality map and what anonymous gets</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-warning badge-sm font-sans">POST</span></td>
+                <td>/api/fetch</td>
+                <td class="hidden md:table-cell font-sans text-sm text-base-content/70">wrap a link you copied into a resumable proxy download</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-8 grid min-w-0 gap-6 lg:grid-cols-2">
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <h3 class="card-title text-base gap-2">
+                <i data-lucide="terminal" class="size-4 text-primary"></i> curl
+              </h3>
+              <div class="mockup-code w-full max-w-full overflow-x-auto text-xs">
+                <pre data-prefix="$"><code>curl -s your-app.vercel.app/api/resolve \</code></pre>
+                <pre data-prefix=" "><code>  --get --data-urlencode \</code></pre>
+                <pre data-prefix=" "><code>  "url=https://terasharefile.com/s/XXXX" | jq</code></pre>
+              </div>
+              <div class="mockup-code w-full max-w-full overflow-x-auto text-xs">
+                <pre data-prefix="$"><code># POST with options</code></pre>
+                <pre data-prefix="$"><code>curl -s your-app.vercel.app/api/resolve \</code></pre>
+                <pre data-prefix=" "><code>  -H 'content-type: application/json' \</code></pre>
+                <pre data-prefix=" "><code>  -d '{"url":"https://terasharefile.com/s/XXXX",</code></pre>
+                <pre data-prefix=" "><code>       "quality":480}' | jq .success</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <h3 class="card-title text-base gap-2">
+                <i data-lucide="code-2" class="size-4 text-secondary"></i> fetch
+              </h3>
+              <div class="mockup-code w-full max-w-full overflow-x-auto text-xs">
+                <pre data-prefix="1"><code>const r = await fetch("/api/resolve", {</code></pre>
+                <pre data-prefix="2"><code>  method: "POST",</code></pre>
+                <pre data-prefix="3"><code>  headers: { "content-type": "application/json" },</code></pre>
+                <pre data-prefix="4"><code>  body: JSON.stringify({ url, quality: 480 })</code></pre>
+                <pre data-prefix="5"><code>});</code></pre>
+                <pre data-prefix="6"><code>const { file, stream, proxy } = await r.json();</code></pre>
+                <pre data-prefix="7"><code>video.src = proxy.playlist;   // HLS</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── deploy ───────────────────────── -->
+    <section id="deploy" class="border-t border-base-300 bg-base-100/40">
+      <div class="mx-auto w-full max-w-6xl px-4 sm:px-6 py-20">
+        <h2 class="text-3xl font-bold sm:text-4xl">Run it yourself</h2>
+        <p class="mt-4 max-w-2xl text-base-content/70">
+          Node 18 or newer. No install step for the app itself — it has zero runtime
+          dependencies.
+        </p>
+
+        <div class="mt-10 grid min-w-0 gap-6 lg:grid-cols-2">
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <h3 class="card-title text-base gap-2"><i data-lucide="laptop" class="size-4 text-primary"></i> Local</h3>
+              <div class="mockup-code w-full max-w-full overflow-x-auto text-xs">
+                <pre data-prefix="$"><code># unzip the TeraCore download, then:</code></pre>
+                <pre data-prefix="$"><code>cd TeraCore</code></pre>
+                <pre data-prefix="$"><code>npm start</code></pre>
+                <pre data-prefix="&#8594;"><code>http://localhost:3000</code></pre>
+              </div>
+              <p class="text-xs text-base-content/60">
+                Prints the local link on boot. <code class="font-mono">PORT=8080 npm start</code> to change it.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl">
+            <div class="card-body gap-3">
+              <h3 class="card-title text-base gap-2"><i data-lucide="cloud" class="size-4 text-secondary"></i> Vercel / Netlify</h3>
+              <div class="mockup-code w-full max-w-full overflow-x-auto text-xs">
+                <pre data-prefix="1"><code># Vercel — no build step</code></pre>
+                <pre data-prefix="2"><code>vercel deploy --prod</code></pre>
+                <pre data-prefix="3"><code></code></pre>
+                <pre data-prefix="4"><code># Netlify — publish=public, functions=netlify/functions</code></pre>
+                <pre data-prefix="5"><code>netlify deploy --prod</code></pre>
+              </div>
+              <p class="text-xs text-base-content/60">
+                Both configs are committed: <code class="font-mono">vercel.json</code>, <code class="font-mono">netlify.toml</code>.
+              </p>
+            </div>
+          </div>
+
+          <div class="card card-border min-w-0 bg-base-100 shadow-sm transition-shadow hover:shadow-xl lg:col-span-2">
+            <div class="card-body gap-3">
+              <h3 class="card-title text-base gap-2"><i data-lucide="cloud" class="size-4 text-warning"></i> Cloudflare Workers</h3>
+              <div class="mockup-code w-full max-w-full overflow-x-auto text-xs">
+                <pre data-prefix="$"><code>npm install</code></pre>
+                <pre data-prefix="$"><code>npx wrangler login</code></pre>
+                <pre data-prefix="$"><code>npx wrangler secret put TOKEN_SECRET</code></pre>
+                <pre data-prefix="$"><code>npm run cf:deploy</code></pre>
+                <pre data-prefix="&#8594;"><code>https://teracore.&lt;your-subdomain&gt;.workers.dev</code></pre>
+              </div>
+              <p class="text-xs text-base-content/60">
+                Static assets plus the API in one Worker — <code class="font-mono">wrangler.jsonc</code> and
+                <code class="font-mono">worker.js</code> are committed. Local test: <code class="font-mono">npm run cf:dev</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ───────────────────────── footer ───────────────────────── -->
+  <footer class="border-t border-base-300 bg-base-100">
+    <div class="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 px-4 py-10 sm:px-6 text-center">
+      <p class="text-base font-medium text-base-content">TeraCore &middot; MIT licence</p>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <a class="btn btn-ghost btn-xs gap-1" href="#api"><i data-lucide="braces" class="size-3"></i> API</a>
+        <a class="btn btn-ghost btn-xs gap-1" href="#deploy"><i data-lucide="rocket" class="size-3"></i> Deploy</a>
+      </div>
+    </div>
+  </footer>
+
+
+  <button id="to-top" type="button" class="btn btn-primary btn-circle shadow-lg" aria-label="Back to top" title="Back to top">
+    <i data-lucide="arrow-up" class="size-5"></i>
+  </button>
+
+  <!-- toasts -->
+  <div id="toasts" class="toast toast-end toast-bottom z-[60]"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

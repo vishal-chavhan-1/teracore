@@ -1,0 +1,51 @@
+{
+  "name": "teracore",
+  "version": "1.18.1",
+  "private": false,
+  "description": "TeraBox link resolver, video player and downloader. Paste a public share link to watch and download. Deploy on Cloudflare Workers, Vercel, Netlify, Render, Docker or any Node host.",
+  "type": "module",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy",
+    "cf:tail": "wrangler tail"
+  },
+  "keywords": [
+    "terabox",
+    "terabox-downloader",
+    "terabox-link-resolver",
+    "terabox-video-player",
+    "terabox-direct-download",
+    "terasharefile",
+    "nephobox",
+    "1024tera",
+    "terabox-india",
+    "hls",
+    "m3u8",
+    "videojs",
+    "video-player",
+    "file-explorer",
+    "daisyui",
+    "tailwindcss",
+    "lucide",
+    "api",
+    "vercel",
+    "open-source",
+    "teracore",
+    "cloudflare-workers"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "homepage": "https://teracore.vishalchavhan.info",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vishal-chavhan-1/teracore.git"
+  }
+}
